@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Radhakrishnan Srinivasan | Galaxy cluster cosmology</title>
-<meta name="description" content="Radhakrishnan Srinivasan, Postdoctoral Fellow at Southern Methodist University. Galaxy cluster orientation, triaxiality, and weak-lensing cosmology.">
+<meta name="description" content="Radhakrishnan Srinivasan, Ph.D. candidate in astronomy at Stony Brook University. Galaxy cluster orientation, triaxiality, and weak-lensing cosmology.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Hanken+Grotesk:wght@400;600&display=swap" rel="stylesheet">
@@ -62,7 +62,7 @@ ol,ul{padding-left:1.2rem}li{margin-bottom:.6em}
 <section class="sec" id="top"><div class="col">
 <h1>Radhakrishnan Srinivasan</h1>
 <p class="sub">Ph.D. candidate in Physics (Astronomy track), Stony Brook University. I study how the shape and orientation of galaxy clusters bias optical cluster cosmology, and how to measure dark energy with weak lensing.</p>
-<p class="hint">The cluster behind this page is a simulated prolate halo. Each ring is a galaxy you can click. The glowing elongated one at the centre is the brightest cluster galaxy (BCG). Scroll to turn the cluster and watch the BCG look round when the major axis points at you. Dashed green rings open full project pages.</p>
+<p class="hint">The cluster behind this page is a simulated prolate halo. Each ring is a galaxy you can click. The large red galaxy at the centre is the brightest cluster galaxy (BCG). Scroll to turn the cluster and watch the BCG look round when the major axis points at you. Dashed green rings open full project pages.</p>
 </div></section>
 
 <section class="sec" id="about"><div class="col">
@@ -202,46 +202,98 @@ G.forEach(g=>{const b=document.createElement(g.href?"a":"button");b.className="g
 G[0].el.classList.add("show");
 
 /* ---------- 3-D cluster ---------- */
-const cv=$("#bg");let R,C,grp,ST;
+const cv=$("#bg");let R,C,grp,SK,GL;
+
+/* Galaxy sprite atlas (4x4 cells): 0-7 ellipticals, 8-13 spirals, 14 BCG, 15 soft glow */
+function atlas(){
+ const N=128,c=document.createElement("canvas");c.width=c.height=N*4;const x=c.getContext("2d"),D=[];
+ [1,.9,.8,.7,.6,.5,.85,.65].forEach((q,i)=>D.push({t:"e",q,th:i*.9}));
+ [1,1,.75,.6,.45,.3].forEach((q,i)=>D.push({t:"s",q,th:i*1.3,ph:i*2}));
+ D.push({t:"b",q:.88,th:0},{t:"g"});
+ D.forEach((d,k)=>{
+  const im=x.createImageData(N,N),px=im.data;
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+   const X=(i+.5)/N-.5,Y=(j+.5)/N-.5,R0=Math.hypot(X,Y),fade=R0>.5?0:Math.min(1,(.5-R0)/.12);let a=0;
+   if(d.t==="g")a=Math.exp(-R0*R0/.045);
+   else{const cs=Math.cos(d.th),sn=Math.sin(d.th),u=cs*X+sn*Y,v=(-sn*X+cs*Y)/d.q,r=Math.hypot(u,v);
+    if(d.t==="e")a=Math.min(1,.12*Math.exp(-7.67*(Math.pow(r/.12,.25)-1)));
+    else if(d.t==="b")a=Math.min(1,.16*Math.exp(-7.67*(Math.pow(r/.15,.25)-1))+.3*Math.exp(-r/.2));
+    else{const arm=.5+.5*Math.cos(2*(Math.atan2(v,u)-2.4*Math.log(r+.01)+d.ph));
+     a=Math.min(1,.75*Math.exp(-r/.12)*(.25+.75*arm*arm)+.9*Math.exp(-r*r/.0016));}}
+   const p=4*(j*N+i);px[p]=px[p+1]=px[p+2]=255;px[p+3]=Math.round(255*a*fade);}
+  x.putImageData(im,(k%4)*N,Math.floor(k/4)*N);});
+ const t=new THREE.CanvasTexture(c);t.flipY=false;return t;
+}
+
+/* Diffuse Milky Way band, equirectangular. The band lies on the equator and is tilted by the dome group. */
+function sky(){
+ const W=1024,H=512,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d"),im=x.createImageData(W,H),px=im.data,rn=Math.random;
+ const h=(i,j)=>{const s=Math.sin(i*127.1+j*311.7)*43758.5453;return s-Math.floor(s)};
+ const vn=(u,v,P)=>{const i=Math.floor(u),j=Math.floor(v),f=u-i,g=v-j,a=f*f*(3-2*f),b=g*g*(3-2*g),i0=i%P,i1=(i+1)%P;
+  return h(i0,j)*(1-a)*(1-b)+h(i1,j)*a*(1-b)+h(i0,j+1)*(1-a)*b+h(i1,j+1)*a*b};
+ const fbm=(u,y,f)=>.5*vn(u*f,y/W*f,f)+.3*vn(u*f*2,y/W*f*2,f*2)+.2*vn(u*f*4,y/W*f*4,f*4);
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+  const u=i/W,y=j-H/2,du=(u-.68)*W,bu=Math.max(0,Math.cos(6.2832*(u-.68))),s=24+26*bu;
+  const band=Math.exp(-.5*(y/s)*(y/s)),cl=.25+1.2*Math.pow(fbm(u,y,6),1.4);
+  const ridge=1-Math.abs(2*fbm(u+.3,y,9)-1),lane=Math.max(0,(ridge-.78)/.2)*Math.exp(-.5*(y/(s*.5))*(y/(s*.5)));
+  const bulge=Math.exp(-.5*(du/130)*(du/130)-.5*(y/48)*(y/48));
+  const I=(.22*band*cl+.2*bulge)*(1-.8*Math.min(1,lane)),wm=Math.min(1,bu*.8+bulge);
+  const p=4*(j*W+i);
+  px[p]=4+255*I*(.6+.4*wm)+rn()*2.5;px[p+1]=5+255*I*(.68+.12*wm)+rn()*2.5;px[p+2]=12+255*I*(.92-.3*wm)+rn()*2.5;px[p+3]=255;}
+ x.putImageData(im,0,0);return new THREE.CanvasTexture(c);
+}
+
 try{
  R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
- const S=new THREE.Scene();C=new THREE.PerspectiveCamera(45,1,.1,50);C.position.z=7;
+ const S=new THREE.Scene();C=new THREE.PerspectiveCamera(45,1,.1,300);C.position.z=7;
+ const rn=Math.random;
+ /* background: Milky Way band plus crisp stars concentrated along it (dim, so the cluster stays dominant) */
+ SK=new THREE.Group();SK.rotation.z=-.42;S.add(SK);
+ const dome=new THREE.Mesh(new THREE.SphereGeometry(100,48,24),new THREE.MeshBasicMaterial({map:sky(),side:THREE.BackSide,depthWrite:false,depthTest:false,color:0xcfcfcf}));
+ dome.renderOrder=-10;SK.add(dome);
+ [[1500,1.2,.6],[300,2.2,.9]].forEach(([n,sz,op])=>{const p=[],c=[];
+  for(let i=0;i<n;i++){const lon=6.283*rn(),lat=rn()<.6?(rn()+rn()+rn()-1.5)*.34:Math.asin(2*rn()-1),cl=Math.cos(lat),k=.4+.6*rn(),w=rn();
+   p.push(90*cl*Math.cos(lon),90*Math.sin(lat),90*cl*Math.sin(lon));c.push(k*(.8+.2*w),k*.9,k*(1-.25*w));}
+  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(p,3));g.setAttribute("color",new THREE.Float32BufferAttribute(c,3));
+  const pts=new THREE.Points(g,new THREE.PointsMaterial({size:sz,sizeAttenuation:false,vertexColors:true,transparent:true,opacity:op,depthWrite:false,depthTest:false}));
+  pts.renderOrder=-5;SK.add(pts);});
+
+ /* cluster */
  grp=new THREE.Group();S.add(grp);
- const P=[],K=[],Z=[],rn=Math.random;
- const add=(x,y,z,c,s)=>{P.push(x,y,z);K.push(...c);Z.push(s)};
- /* intracluster glow */
- for(let i=0;i<140;i++){const r=2.2*Math.pow(rn(),.8),t=Math.acos(2*rn()-1),f=6.283*rn();
-  add(r*Math.sin(t)*Math.cos(f),r*Math.sin(t)*Math.sin(f)*.62,r*Math.cos(t)*.5,[.05,.07,.15],110)}
- /* member galaxies: centrally concentrated, axis ratios 1 : 0.62 : 0.5 */
- for(let i=0;i<1900;i++){const r=3.1*Math.pow(rn(),1.7)+.04,t=Math.acos(2*rn()-1),f=6.283*rn(),b=.35+.65*rn();
-  const c=rn()<.78?[1,.7+.22*rn(),.42+.22*rn()]:[.55,.72,1];
-  add(r*Math.sin(t)*Math.cos(f),r*Math.sin(t)*Math.sin(f)*.62,r*Math.cos(t)*.5,c.map(v=>v*b),5+11*Math.pow(rn(),3))}
- /* clickable galaxies */
- G.forEach(g=>{if(g.id==="bcg"){[[-.1,.5],[0,.8],[.1,.5]].forEach(([dx,m])=>add(dx,0,0,[1,.78,.5],95*m));}
-  else add(...g.p,[.6,.78,1],30)});
+ const P=[],K=[],Z=[],I=[],T=[];
+ const add=(x,y,z,c,s,i,r)=>{P.push(x,y,z);K.push(...c);Z.push(s);I.push(i);T.push(r||0)};
+ /* smooth ellipsoidal glow: analytic line-of-sight integral of a 3-D Gaussian with the cluster's axis ratios (1 : 0.62 : 0.5) at ~0.75 scale, so it is perfectly regular and rotates with the cluster */
+ GL=new THREE.Mesh(new THREE.SphereGeometry(3.2,32,16),new THREE.ShaderMaterial({uniforms:{uCam:{value:new THREE.Vector3()}},transparent:true,depthWrite:false,depthTest:false,blending:THREE.AdditiveBlending,
+  vertexShader:"varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+  fragmentShader:"uniform vec3 uCam;varying vec3 vP;void main(){vec3 o=uCam,d=normalize(vP-uCam),sg=vec3(.75,.465,.375),A=1./(sg*sg);float dd=dot(d*d,A),da=dot(d*o,A),oo=dot(o*o,A);float I=sqrt(6.2832/dd)*exp(-.5*(oo-da*da/dd));vec3 c=I*.26*mix(vec3(.55,.5,.95),vec3(1.,.55,.35),smoothstep(.05,1.,I));c+=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)/255.*clamp(I*30.,0.,1.);gl_FragColor=vec4(c,1.);}"}));
+ GL.renderOrder=-1;grp.add(GL);
+ /* member galaxies: red-sequence ellipticals, with spirals more common in the outskirts */
+ for(let i=0;i<900;i++){const r=3.1*Math.pow(rn(),1.7)+.05,t=Math.acos(2*rn()-1),f=6.283*rn(),sp=rn()<.08+.4*r/3.1,b=.55+.45*rn();
+  const c=(sp?[.72,.82,1]:[1,.45+.15*rn(),.26+.12*rn()]).map(v=>v*b);
+  add(r*Math.sin(t)*Math.cos(f),r*Math.sin(t)*Math.sin(f)*.62,r*Math.cos(t)*.5,c,
+   (sp?18:13)*(1.3-.4*r/3.1)+(sp?14:14)*Math.pow(rn(),2.5),sp?8+Math.floor(rn()*6):Math.floor(rn()*8),rn()*6.283);}
+ /* clickable galaxies: the BCG is large, red and elongated along the major axis */
+ const NM={triax:[2,0],shear:[8,1],a360:[10,1],pubs:[4,0],cv:[9,1],triaxpage:[0,0],shearpage:[11,1]};
+ G.forEach(g=>{if(g.id==="bcg")[[-.2,.45],[-.1,.7],[0,1],[.1,.7],[.2,.45]].forEach(([dx,m])=>add(dx,0,0,[1,.5,.3].map(v=>v*m*.7),150,14,0));
+  else{const [i,sp]=NM[g.id];add(...g.p,sp?[.85,.92,1]:[1,.78,.58],46,i,g.p[0]*3);}});
  const geo=new THREE.BufferGeometry();
  geo.setAttribute("position",new THREE.Float32BufferAttribute(P,3));
  geo.setAttribute("aCol",new THREE.Float32BufferAttribute(K,3));
  geo.setAttribute("aSize",new THREE.Float32BufferAttribute(Z,1));
- const mat=new THREE.ShaderMaterial({uniforms:{uPx:{value:1}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
-  vertexShader:"attribute vec3 aCol;attribute float aSize;uniform float uPx;varying vec3 vC;void main(){vC=aCol;vec4 m=modelViewMatrix*vec4(position,1.);gl_PointSize=aSize*uPx*7./-m.z;gl_Position=projectionMatrix*m;}",
-  fragmentShader:"varying vec3 vC;void main(){float d=length(gl_PointCoord-.5)*2.;if(d>1.)discard;float a=pow(1.-d,2.2);gl_FragColor=vec4(vC*1.5,a);}"});
+ geo.setAttribute("aIdx",new THREE.Float32BufferAttribute(I,1));
+ geo.setAttribute("aRot",new THREE.Float32BufferAttribute(T,1));
+ const mat=new THREE.ShaderMaterial({uniforms:{uPx:{value:1},uTex:{value:atlas()}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+  vertexShader:"attribute vec3 aCol;attribute float aSize,aIdx,aRot;uniform float uPx;varying vec3 vC;varying float vI,vR;void main(){vC=aCol;vI=aIdx;vR=aRot;vec4 m=modelViewMatrix*vec4(position,1.);gl_PointSize=min(aSize*uPx*7./-m.z,256.);gl_Position=projectionMatrix*m;}",
+  fragmentShader:"uniform sampler2D uTex;varying vec3 vC;varying float vI,vR;void main(){vec2 p=gl_PointCoord-.5;float c=cos(vR),s=sin(vR);p=vec2(c*p.x-s*p.y,s*p.x+c*p.y)+.5;if(p.x<0.||p.x>1.||p.y<0.||p.y>1.)discard;float k=floor(vI+.5);vec4 t=texture2D(uTex,(vec2(mod(k,4.),floor(k/4.))+p)/4.);gl_FragColor=vec4(t.rgb*vC*1.4,t.a);}"});
  grp.add(new THREE.Points(geo,mat));
  /* major-axis guide */
  const ax=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-3.5,0,0),new THREE.Vector3(3.5,0,0)]);
  grp.add(new THREE.Line(ax,new THREE.LineBasicMaterial({color:0x86b4ff,transparent:true,opacity:.18})));
  grp.scale.setScalar(.85);
- /* background stars: faint small ones plus fewer brighter ones */
- ST=new THREE.Group();S.add(ST);
- [[1100,1.3,.65],[260,2.3,.95]].forEach(([n,sz,op])=>{const p=[],c=[];
-  for(let i=0;i<n;i++){const r=14+26*rn(),t=Math.acos(2*rn()-1),f=6.283*rn(),k=.45+.55*rn(),w=rn();
-   p.push(r*Math.sin(t)*Math.cos(f),r*Math.sin(t)*Math.sin(f),r*Math.cos(t));c.push(k*(.8+.2*w),k*.9,k*(1-.25*w));}
-  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(p,3));g.setAttribute("color",new THREE.Float32BufferAttribute(c,3));
-  ST.add(new THREE.Points(g,new THREE.PointsMaterial({size:sz,sizeAttenuation:false,vertexColors:true,transparent:true,opacity:op,depthWrite:false})));});
  var size=()=>{const w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio||1,2);R.setPixelRatio(dpr);R.setSize(w,h,false);
   C.aspect=w/h;C.updateProjectionMatrix();mat.uniforms.uPx.value=dpr*h/900;grp.position.x=w>=860?1.7:0;};
  size();addEventListener("resize",size);
- S.userData.s=S;window.__S=S;
+ window.__S=S;
 }catch(e){cv.remove();R=null;}
 
 /* ---------- Animation ---------- */
@@ -253,9 +305,9 @@ function tick(now){
   const max=document.documentElement.scrollHeight-innerHeight,p=max>0?scrollY/max:0;
   const tgt=Math.PI*1.2*(1-Math.pow(1-p,1.8))*(RM?.35:1);cur+=(tgt-cur)*(RM?1:.05);
   grp.rotation.y=cur+(RM?0:now*3e-5)+mx*.15;
-  ST.rotation.y=cur*.2+mx*.03;ST.rotation.x=my*.03;
+  SK.rotation.y=cur*.06+mx*.02;SK.rotation.x=my*.02;
   grp.rotation.x=.3+Math.sin(p*3)*.15+my*.08;
-  R.render(window.__S,C);grp.updateMatrixWorld();
+  grp.updateMatrixWorld();grp.worldToLocal(GL.material.uniforms.uCam.value.copy(C.position));R.render(window.__S,C);
   const w=innerWidth,h=innerHeight,hide=w<860&&scrollY>h*.8;
   G.forEach(g=>{v.set(...g.p).applyMatrix4(grp.matrixWorld);const z=v.z;v.project(C);
    g.el.style.transform=`translate(${(v.x*.5+.5)*w}px,${(-v.y*.5+.5)*h}px)`;
