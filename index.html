@@ -235,9 +235,9 @@ function sky(){
  for(let j=0;j<H;j++)for(let i=0;i<W;i++){
   const u=i/W,y=j-H/2,du=(u-.68)*W,bu=Math.max(0,Math.cos(6.2832*(u-.68))),s=24+26*bu;
   const band=Math.exp(-.5*(y/s)*(y/s)),cl=.25+1.2*Math.pow(fbm(u,y,6),1.4);
-  const ridge=1-Math.abs(2*fbm(u+.3,y,9)-1),lane=Math.max(0,(ridge-.78)/.2)*Math.exp(-.5*(y/(s*.5))*(y/(s*.5)));
+  const dn=Math.min(1,Math.max(0,(fbm(u+.3,y,4)-.5)/.25)),lane=.5*dn*dn*(3-2*dn)*Math.exp(-.5*(y/(s*.6))*(y/(s*.6)));
   const bulge=Math.exp(-.5*(du/130)*(du/130)-.5*(y/48)*(y/48));
-  const I=(.22*band*cl+.2*bulge)*(1-.8*Math.min(1,lane)),wm=Math.min(1,bu*.8+bulge);
+  const I=(.18*band*cl+.12*bulge)*(1-.8*Math.min(1,lane)),wm=Math.min(1,bu*.8+bulge);
   const p=4*(j*W+i);
   px[p]=4+255*I*(.6+.4*wm)+rn()*2.5;px[p+1]=5+255*I*(.68+.12*wm)+rn()*2.5;px[p+2]=12+255*I*(.92-.3*wm)+rn()*2.5;px[p+3]=255;}
  x.putImageData(im,0,0);return new THREE.CanvasTexture(c);
@@ -249,7 +249,7 @@ try{
  const rn=Math.random;
  /* background: Milky Way band plus crisp stars concentrated along it (dim, so the cluster stays dominant) */
  SK=new THREE.Group();SK.rotation.z=-.42;S.add(SK);
- const dome=new THREE.Mesh(new THREE.SphereGeometry(100,48,24),new THREE.MeshBasicMaterial({map:sky(),side:THREE.BackSide,depthWrite:false,depthTest:false,color:0xcfcfcf}));
+ const dome=new THREE.Mesh(new THREE.SphereGeometry(100,128,64),new THREE.MeshBasicMaterial({map:sky(),side:THREE.BackSide,depthWrite:false,depthTest:false,color:0xcfcfcf}));
  dome.renderOrder=-10;SK.add(dome);
  [[1500,1.2,.6],[300,2.2,.9]].forEach(([n,sz,op])=>{const p=[],c=[];
   for(let i=0;i<n;i++){const lon=6.283*rn(),lat=rn()<.6?(rn()+rn()+rn()-1.5)*.34:Math.asin(2*rn()-1),cl=Math.cos(lat),k=.4+.6*rn(),w=rn();
@@ -262,10 +262,10 @@ try{
  grp=new THREE.Group();S.add(grp);
  const P=[],K=[],Z=[],I=[],T=[];
  const add=(x,y,z,c,s,i,r)=>{P.push(x,y,z);K.push(...c);Z.push(s);I.push(i);T.push(r||0)};
- /* smooth ellipsoidal glow: analytic line-of-sight integral of a 3-D Gaussian with the cluster's axis ratios (1 : 0.62 : 0.5) at ~0.75 scale, so it is perfectly regular and rotates with the cluster */
- GL=new THREE.Mesh(new THREE.SphereGeometry(3.2,32,16),new THREE.ShaderMaterial({uniforms:{uCam:{value:new THREE.Vector3()}},transparent:true,depthWrite:false,depthTest:false,blending:THREE.AdditiveBlending,
+ /* smooth spherical glow, filling the whole backdrop: analytic line-of-sight integral of a 3-D Gaussian core plus a wide power-law halo (spherically symmetric, so it looks the same from every angle) */
+ GL=new THREE.Mesh(new THREE.SphereGeometry(35,32,16),new THREE.ShaderMaterial({uniforms:{uCam:{value:new THREE.Vector3()}},side:THREE.BackSide,transparent:true,depthWrite:false,depthTest:false,blending:THREE.AdditiveBlending,
   vertexShader:"varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-  fragmentShader:"uniform vec3 uCam;varying vec3 vP;void main(){vec3 o=uCam,d=normalize(vP-uCam),sg=vec3(.75,.465,.375),A=1./(sg*sg);float dd=dot(d*d,A),da=dot(d*o,A),oo=dot(o*o,A);float I=sqrt(6.2832/dd)*exp(-.5*(oo-da*da/dd));vec3 c=I*.26*mix(vec3(.55,.5,.95),vec3(1.,.55,.35),smoothstep(.05,1.,I));c+=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)/255.*clamp(I*30.,0.,1.);gl_FragColor=vec4(c,1.);}"}));
+  fragmentShader:"uniform vec3 uCam;varying vec3 vP;void main(){vec3 o=uCam,d=normalize(vP-uCam),sg=vec3(.55),A=1./(sg*sg);float dd=dot(d*d,A),da=dot(d*o,A),oo=dot(o*o,A);float I=sqrt(6.2832/dd)*exp(-.5*(oo-da*da/dd));vec3 sc=vec3(1.),op=o/sc,dp=d/sc;float L2=dot(dp,dp),pd=dot(op,dp),b2=dot(op,op)-pd*pd/L2;I+=.5*pow(1.+b2/12.25,-1.2)/sqrt(L2);vec3 c=I*.26*mix(vec3(.55,.5,.95),vec3(1.,.55,.35),smoothstep(.05,1.,I));c+=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)/255.*clamp(I*30.,0.,1.);gl_FragColor=vec4(c,1.);}"}));
  GL.renderOrder=-1;grp.add(GL);
  /* member galaxies: red-sequence ellipticals, with spirals more common in the outskirts */
  for(let i=0;i<900;i++){const r=3.1*Math.pow(rn(),1.7)+.05,t=Math.acos(2*rn()-1),f=6.283*rn(),sp=rn()<.08+.4*r/3.1,b=.55+.45*rn();
