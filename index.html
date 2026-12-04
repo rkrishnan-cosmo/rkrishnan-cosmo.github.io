@@ -110,7 +110,7 @@ ol,ul{padding-left:1.2rem}li{margin-bottom:.6em}
 <svg id="arcs" aria-hidden="true"><g id="arcg"></g></svg>
 <div id="co" role="tooltip"></div>
 <div id="ui">
-<p id="cap"><b>A galaxy cluster,</b> a cluster of galaxies.</p>
+<p id="cap"><b>A galaxy cluster</b></p>
 <p id="note"></p>
 <div id="seg" role="group" aria-label="Wavelength layer"><button data-l="0" aria-pressed="true">Galaxies</button><button data-l="1" aria-pressed="false">Gas</button></div>
 <div id="chk"><label><input type="checkbox" id="wl"> Weak lensing</label><label><input type="checkbox" id="sl"> Strong lensing</label></div>
@@ -359,7 +359,7 @@ const BL=["#4468e0","#e4f2ff","#79a9ff"],RD=["#c23a3a","#ffd0c0","#ff7a68"];
 arc(100,205,275,10,BL,1);arc(100,28,52,5,BL,.8);arc(128,100,140,7,RD,1);arc(128,288,312,4,RD,.8);
 
 /* layer buttons and lensing toggles */
-const NOTE=["Starlight: red-sequence ellipticals, a few spirals, and the BCG at the centre.",
+const NOTE=["Red-sequence ellipticals, a few spirals, and the BCG at the centre.",
  "Hot gas at 10⁷–10⁸ K, seen in X-rays and the Sunyaev–Zel’dovich effect, holds most of the cluster’s ordinary matter. Galaxies are hidden in this view."];
 let layer=0;
 function note(){$("#note").textContent=NOTE[layer]+($("#wl").checked?" Faint background galaxies are stretched tangentially around the mass (weak lensing).":"")+($("#sl").checked?" Giant arcs near the centre are distorted background galaxies (strong lensing). They are brightest when the cluster’s long axis points at us.":"");}
